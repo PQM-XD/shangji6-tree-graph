@@ -12,6 +12,7 @@ FROM python:3.12-slim
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 \
     HOST=0.0.0.0 \
+    APP_PORT=8000 \
     TREE_CORE_LIBRARY=/app/tree_graph_core.so
 
 COPY src/web_app.py src/index.html /app/src/

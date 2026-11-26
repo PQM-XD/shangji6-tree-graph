@@ -771,7 +771,7 @@ class RequestHandler(BaseHTTPRequestHandler):
 
 def main():
     host = os.environ.get("HOST", "127.0.0.1")
-    port = int(os.environ.get("PORT", "8000"))
+    port = int(os.environ.get("APP_PORT") or os.environ.get("PORT") or "8000")
     server = ThreadingHTTPServer((host, port), RequestHandler)
     print(f"网页已启动：http://{host}:{port}")
     print("按 Ctrl+C 停止服务。")
