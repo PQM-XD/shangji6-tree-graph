@@ -1,10 +1,12 @@
 services:
   - type: web
-    name: tree-graph-traversal
+    name: shangji6-tree-graph
     runtime: docker
     plan: free
+    region: singapore
     dockerfilePath: ./Dockerfile
     healthCheckPath: /
+    autoDeploy: true
     envVars:
       - key: HOST
         value: 0.0.0.0
