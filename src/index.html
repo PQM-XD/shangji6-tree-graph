@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>二叉树与图的创建和遍历</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f3f6fb;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px 16px; }
+    main { max-width: 1080px; margin: auto; }
+    h1 { margin: 0 0 8px; font-size: 27px; }
+    .intro { margin: 0 0 22px; color: #5b667a; }
+    .panel {
+      margin-bottom: 18px;
+      padding: 20px;
+      border: 1px solid #dfe5ef;
+      border-radius: 12px;
+      background: white;
+      box-shadow: 0 4px 16px #1720330b;
+    }
+    label { display: block; margin: 12px 0 6px; font-weight: 600; }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd4e2;
+      border-radius: 7px;
+      font: inherit;
+    }
+    textarea { min-height: 100px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .inline { display: flex; align-items: center; gap: 9px; margin-top: 12px; }
+    .inline input { width: auto; }
+    button {
+      margin-top: 16px;
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 7px;
+      color: white;
+      background: #2358c5;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: #1748aa; }
+    .hint { margin: 6px 0 0; color: #68758a; font-size: 13px; }
+    #status { min-height: 24px; color: #36445a; }
+    #canvas-wrap { overflow: auto; border: 1px solid #e3e8f0; border-radius: 8px; }
+    svg { display: block; min-width: 100%; background: #fbfcfe; }
+    .edge { stroke: #66758e; stroke-width: 2; }
+    .node { fill: #eaf1ff; stroke: #2358c5; stroke-width: 2; }
+    .node-label { fill: #172033; font-size: 15px; text-anchor: middle; dominant-baseline: central; }
+    .order-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .order { padding: 12px; border-radius: 8px; background: #f3f6fb; }
+    .order strong { display: block; margin-bottom: 5px; }
+    .steps { color: #36445a; line-height: 1.8; word-break: break-word; }
+    #image-preview { display: block; max-width: 100%; max-height: 420px; margin-top: 12px; }
+    #recognized-editors { display: grid; gap: 8px; margin: 12px 0; }
+    .recognized-node { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .recognized-node label { margin: 0; font-size: 13px; }
+    #graph-review-edges { min-height: 120px; }
+    button:disabled { background: #9aa8c0; cursor: progress; }
+    button.secondary { background: #eef2f9; color: #2358c5; border: 1px solid #c3d0e6; }
+    button.secondary:hover { background: #e2e9f6; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .actions button { margin-top: 16px; }
+    #status { padding: 8px 12px; border-radius: 7px; background: #f5f7fb; }
+    #status:empty { display: none; }
+    #status.info { color: #1c4ea8; background: #eaf1ff; }
+    #status.ok { color: #14663f; background: #e6f6ec; }
+    #status.error { color: #91201f; background: #fdecec; }
+    .page-head {
+      display: flex; flex-wrap: wrap; gap: 14px;
+      align-items: flex-start; justify-content: space-between;
+    }
+    .help-button {
+      margin: 0; flex: 0 0 auto;
+      background: #fff3e0; color: #8a4b00;
+      border: 1px solid #efc48b; box-shadow: 0 2px 8px #b4710033;
+    }
+    .help-button:hover { background: #ffe7c7; }
+    dialog {
+      max-width: 660px; width: calc(100% - 32px);
+      border: 1px solid #dfe5ef; border-radius: 12px;
+      padding: 0; color: #172033; background: #fff;
+    }
+    dialog::backdrop { background: #17203366; }
+    dialog h2 { margin: 0; padding: 20px 24px 8px; font-size: 20px; }
+    .help-body { padding: 0 24px 4px; max-height: 62vh; overflow: auto; }
+    .help-body h3 { margin: 16px 0 6px; font-size: 15px; color: #2358c5; }
+    .help-body ul { margin: 0; padding-left: 20px; line-height: 1.75; color: #36445a; }
+    dialog footer { display: flex; justify-content: flex-end; padding: 12px 24px 18px; }
+    dialog footer button { margin-top: 0; }
+    [hidden] { display: none !important; }
+    @media (max-width: 680px) {
+      .row, .order-list { grid-template-columns: 1fr; }
+      body { padding: 18px 10px; }
+      .panel { padding: 15px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <div class="page-head">
+    <div>
+      <h1>二叉树与图的创建和遍历</h1>
+      <p class="intro">选择二叉树或图，可手动输入或上传机器生成/手绘图片识别结构，并查看 DFS/BFS 遍历。</p>
+    </div>
+    <button id="help-open" type="button" class="help-button">使用须知</button>
+  </div>
+
+  <section class="panel">
+    <label for="mode">数据结构</label>
+    <select id="mode">
+      <option value="tree">二叉树</option>
+      <option value="graph">图</option>
+    </select>
+
+    <div id="tree-form">
+      <label for="tree-values">手动输入结点</label>
+      <input id="tree-values" placeholder="例如：8, 3, 10, 1, 6 或 m, c, x, a, e" autocomplete="off">
+      <p class="hint">按输入顺序插入二叉搜索树；逗号或空格分隔，最多 128 个标签。标签可以是整数或单个英文字母，字母按字符编码比较大小。留空则只用下面的图片识别。</p>
+    </div>
+
+    <div id="graph-form" hidden>
+      <div class="row">
+        <div>
+          <label for="vertices">顶点标签</label>
+          <input id="vertices" placeholder="例如：1, 2, 3 或 A, B, C" autocomplete="off">
+        </div>
+        <div>
+          <label for="start">遍历起点</label>
+          <input id="start" placeholder="填写一个已有的顶点标签" autocomplete="off">
+        </div>
+      </div>
+      <label for="edges">边（每行一条）</label>
+      <textarea id="edges" placeholder="例如：&#10;1,2&#10;2,3"></textarea>
+      <p class="hint">每行写一条边的两个端点，端点必须在顶点标签中。若图不连通，先从起点遍历，再按顶点输入顺序继续访问其他分量。留空则只用下面的图片识别。</p>
+      <label class="inline"><input id="directed" type="checkbox">按有向图处理（默认无向图）</label>
+    </div>
+    <div class="actions">
+      <button id="create" type="button">创建并遍历</button>
+      <button id="clear-all" type="button" class="secondary">清空全部</button>
+    </div>
+    <div id="image-form">
+      <label for="structure-image">上传二叉树或图的图片</label>
+      <input id="structure-image" type="file" accept="image/jpeg,image/png,image/gif,image/webp">
+      <p class="hint">支持机器生成图和手绘图，格式 JPEG、PNG、GIF、WebP，最大 6 MiB。选择图片后会自动调用视觉 API 识别当前选择的数据结构。</p>
+      <div id="image-preview-wrap" hidden>
+        <img id="image-preview" alt="待识别的数据结构图片">
+      </div>
+      <section id="review-panel" hidden>
+        <div id="tree-review" hidden>
+          <p>二叉树识别结果仅为候选。请核对结点标签及左右孩子编号（标签为整数或单个英文字母），确认无误后再遍历。</p>
+          <div id="recognized-editors"></div>
+        </div>
+        <div id="graph-review" hidden>
+          <p>图识别结果仅为候选。请核对顶点、边及有向/无向判断；起点默认为识别到的第一个顶点，可修改后确认。</p>
+          <label for="graph-review-vertices">顶点标签（逗号或空格分隔）</label>
+          <input id="graph-review-vertices">
+          <label for="graph-review-edges">边（每行一条：起点,终点）</label>
+          <textarea id="graph-review-edges"></textarea>
+          <label for="graph-review-start">遍历起点</label>
+          <select id="graph-review-start"></select>
+          <label class="inline"><input id="graph-review-directed" type="checkbox">按有向图处理（由模型根据箭头判断）</label>
+        </div>
+        <button id="confirm-structure" type="button">确认结构并遍历</button>
+      </section>
+    </div>
+    <div id="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="panel">
+    <h2>结构图</h2>
+    <div id="canvas-wrap"><svg id="canvas" viewBox="0 0 900 440" role="img" aria-label="数据结构图"></svg></div>
+    <div id="sequence-panel">
+      <h3>顺序存储（下标：数据）</h3>
+      <div id="sequence-data" class="steps"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>遍历过程</h2>
+    <div class="order-list">
+      <div class="order"><strong>深度优先遍历（先序）</strong><div id="dfs" class="steps">尚未创建。</div></div>
+      <div class="order"><strong>广度优先遍历</strong><div id="bfs" class="steps">尚未创建。</div></div>
+    </div>
+  </section>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <h2 id="help-title">使用须知</h2>
+    <div class="help-body">
+      <h3>本页能做什么</h3>
+      <ul>
+        <li>创建二叉树并显示结构图，给出深度优先（先序）和广度优先遍历顺序。</li>
+        <li>创建有向图或无向图，给出深度优先和广度优先遍历顺序。</li>
+        <li>两种结构都支持两种录入方式：手动输入，或上传机器生成/手绘图片自动识别。</li>
+        <li>图片识别结果只是候选，必须核对并点击“确认结构并遍历”后才会计算遍历。</li>
+      </ul>
+      <h3>支持</h3>
+      <ul>
+        <li>结点/顶点标签：32 位整数，或单个英文字母（区分大小写）。</li>
+        <li>图片格式：JPEG、PNG、GIF、WebP，单张不超过 6 MiB。</li>
+        <li>结点/顶点数量：最多 128 个。</li>
+        <li>识别出的树可以是任意二叉树，不限于二叉搜索树。</li>
+        <li>图的方向依据图片中的箭头判断，没有箭头按无向边处理；遍历起点默认识别到的第一个顶点，可自行修改。</li>
+      </ul>
+      <h3>不支持</h3>
+      <ul>
+        <li>多字符标签（如 AB、A1）、中文标签或符号标签。</li>
+        <li>超过 128 个结点/顶点，或顶点标签重复的图。</li>
+        <li>非图片文件、损坏图片，以及超过 6 MiB 的图片。</li>
+        <li>不连通图会从起点开始、再按顶点输入顺序遍历其余分量，不会合并成一棵树。</li>
+        <li>本页不保存数据：刷新页面后输入与结果都会清空，也不提供导出。</li>
+      </ul>
+      <h3>识别说明与隐私</h3>
+      <ul>
+        <li>图片会发送到识别服务做结构识别，本页不在服务器上保存你的图片。</li>
+        <li>识别结果受图片清晰度影响，字迹潦草或连线交叉时可能出错，请务必核对候选结构。</li>
+        <li>图片识别有频率与每日次数限制，超出时会提示稍后再试；手动输入不受限制。</li>
+        <li>识别服务由站点提供者统一配置，访问本页无需也不能填写任何密钥。</li>
+      </ul>
+    </div>
+    <footer><button id="help-close" type="button">我知道了</button></footer>
+  </dialog>
+</main>
+<script>
+  const mode = document.querySelector("#mode");
+  const treeForm = document.querySelector("#tree-form");
+  const graphForm = document.querySelector("#graph-form");
+  const canvas = document.querySelector("#canvas");
+  const status = document.querySelector("#status");
+  const sequencePanel = document.querySelector("#sequence-panel");
+  const imageInput = document.querySelector("#structure-image");
+  const imagePreview = document.querySelector("#image-preview");
+  const imagePreviewWrap = document.querySelector("#image-preview-wrap");
+  const reviewPanel = document.querySelector("#review-panel");
+  const treeReview = document.querySelector("#tree-review");
+  const graphReview = document.querySelector("#graph-review");
+  const recognizedEditors = document.querySelector("#recognized-editors");
+  const helpDialog = document.querySelector("#help-dialog");
+  document.querySelector("#help-open").addEventListener("click", () => {
+    if (typeof helpDialog.showModal === "function") helpDialog.showModal();
+    else helpDialog.setAttribute("open", "");
+  });
+  document.querySelector("#help-close").addEventListener("click", () => {
+    if (typeof helpDialog.close === "function") helpDialog.close();
+    else helpDialog.removeAttribute("open");
+  });
+
+  const createButton = document.querySelector("#create");
+  const confirmButton = document.querySelector("#confirm-structure");
+  const clearButton = document.querySelector("#clear-all");
+  let imageDataUrl = null;
+  let recognitionRequest = 0;
+  const successMessage = "创建完成。遍历顺序由 C 核心计算。";
+  const INTEGER_PATTERN = /^[+-]?[0-9]+$/;
+  const LETTER_PATTERN = /^[A-Za-z]$/;
+
+  function setStatus(message, kind = "info") {
+    status.textContent = message || "";
+    status.className = message ? kind : "";
+  }
+
+  function normalizeLabel(raw, fieldName) {
+    const text = String(raw ?? "").trim();
+    if (INTEGER_PATTERN.test(text)) {
+      const value = Number(text);
+      if (!Number.isSafeInteger(value) || value < -2147483648 ||
+          value > 2147483647) {
+        throw new Error(`${fieldName}“${text}”超出 32 位整数范围。`);
+      }
+      return String(value);
+    }
+    if (LETTER_PATTERN.test(text)) return text;
+    throw new Error(`${fieldName}“${text}”必须是整数或单个英文字母。`);
+  }
+
+  function splitLabels(text) {
+    return String(text ?? "").replace(/,/g, " ").trim().split(/\s+/).filter(Boolean);
+  }
+
+  function resetImageArea(clearFile = true) {
+    recognitionRequest++;
+    if (clearFile) imageInput.value = "";
+    imageDataUrl = null;
+    imagePreview.removeAttribute("src");
+    imagePreviewWrap.hidden = true;
+    reviewPanel.hidden = true;
+    treeReview.hidden = true;
+    graphReview.hidden = true;
+    recognizedEditors.replaceChildren();
+  }
+
+  function resetGraphReview() {
+    document.querySelector("#graph-review-vertices").value = "";
+    document.querySelector("#graph-review-edges").value = "";
+    document.querySelector("#graph-review-start").replaceChildren();
+    document.querySelector("#graph-review-directed").checked = false;
+  }
+
+  mode.addEventListener("change", () => {
+    const isTree = mode.value === "tree";
+    treeForm.hidden = !isTree;
+    graphForm.hidden = isTree;
+    resetImageArea();
+    resetDisplay();
+    setStatus(
+      isTree
+        ? "当前为二叉树：可手动输入结点创建二叉搜索树，或上传图片识别任意二叉树。"
+        : "当前为图：可手动输入顶点和边，或上传图片识别图结构。",
+      "info"
+    );
+  });
+
+  clearButton.addEventListener("click", () => {
+    resetImageArea();
+    document.querySelector("#tree-values").value = "";
+    document.querySelector("#vertices").value = "";
+    document.querySelector("#edges").value = "";
+    document.querySelector("#start").value = "";
+    document.querySelector("#directed").checked = false;
+    resetGraphReview();
+    resetDisplay();
+    setStatus("已清空全部手动输入、上传图片和识别结果，可以重新开始。", "info");
+  });
+
+  imageInput.addEventListener("change", () => {
+    resetImageArea(false);
+    resetDisplay();
+    const requestId = recognitionRequest;
+    const file = imageInput.files[0];
+    if (!file) {
+      setStatus("");
+      return;
+    }
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+    if (!allowedTypes.includes(file.type)) {
+      setStatus("图片格式不支持，请选择 JPEG、PNG、GIF 或 WebP。", "error");
+      imagePreviewWrap.hidden = true;
+      return;
+    }
+    if (file.size === 0 || file.size > 6 * 1024 * 1024) {
+      setStatus("图片为空或超过 6 MiB，请换一张。", "error");
+      imagePreviewWrap.hidden = true;
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.addEventListener("load", () => {
+      if (requestId !== recognitionRequest) return;
+      if (typeof reader.result !== "string") {
+        setStatus("读取图片失败，请重新选择文件。", "error");
+        return;
+      }
+      imageDataUrl = reader.result;
+      imagePreview.src = imageDataUrl;
+      imagePreviewWrap.hidden = false;
+      recognizeImage(imageDataUrl, mode.value, requestId);
+    });
+    reader.addEventListener("error", () => {
+      if (requestId !== recognitionRequest) return;
+      setStatus("读取图片失败，请重新选择文件。", "error");
+      imagePreviewWrap.hidden = true;
+    });
+    reader.readAsDataURL(file);
+  });
+
+  async function recognizeImage(image, structureKind, requestId) {
+    clearButton.disabled = true;
+    setStatus(
+      structureKind === "tree"
+        ? "正在识别图片中的二叉树，请稍候……"
+        : "正在识别图片中的图结构，请稍候……",
+      "info"
+    );
+    try {
+      const endpoint = structureKind === "tree"
+        ? "/api/recognize-tree"
+        : "/api/recognize-graph";
+      const result = await postJson(endpoint, { image });
+      if (requestId !== recognitionRequest) return;
+      if (structureKind === "tree") {
+        renderRecognizedNodes(result.nodes);
+        drawTree({
+          kind: "tree",
+          nodes: result.nodes.map(node => ({
+            ...node,
+            left: node.left === null ? -1 : node.left,
+            right: node.right === null ? -1 : node.right
+          }))
+        });
+        treeReview.hidden = false;
+        graphReview.hidden = true;
+      } else {
+        renderGraphCandidate(result);
+        drawGraph(result);
+        treeReview.hidden = true;
+        graphReview.hidden = false;
+      }
+      reviewPanel.hidden = false;
+      setStatus(
+        "识别完成。候选结构仅供核对，修改无误后点击“确认结构并遍历”。",
+        "ok"
+      );
+    } catch (error) {
+      if (requestId === recognitionRequest) setStatus(error.message, "error");
+    } finally {
+      clearButton.disabled = false;
+    }
+  }
+
+  confirmButton.addEventListener("click", async () => {
+    confirmButton.disabled = true;
+    setStatus("正在把确认后的结构交给 C 核心校验并遍历……", "info");
+    try {
+      const isTree = mode.value === "tree";
+      const result = isTree
+        ? await postJson("/api/tree/structure", {
+            root: 0,
+            nodes: readRecognizedNodes()
+          })
+        : await postJson("/api/graph/structure", readGraphCandidate());
+      if (isTree) drawTree(result);
+      else drawGraph(result);
+      showOrders(result);
+      setStatus("已确认识别结构，遍历顺序由 C 核心计算。", "ok");
+    } catch (error) {
+      setStatus(error.message, "error");
+    } finally {
+      confirmButton.disabled = false;
+    }
+  });
+
+  recognizedEditors.addEventListener("input", () => {
+    resetDisplay();
+    try {
+      const nodes = validateTreePreview(readRecognizedNodes());
+      drawTree({ kind: "tree", nodes });
+      setStatus("候选结构已同步到结构图；确认后才会计算遍历。", "info");
+    } catch (error) {
+      setStatus(`候选结构暂不合法：${error.message}`, "error");
+    }
+  });
+
+  for (const selector of [
+    "#graph-review-vertices",
+    "#graph-review-edges",
+    "#graph-review-directed",
+    "#graph-review-start"
+  ]) {
+    document.querySelector(selector).addEventListener(
+      selector === "#graph-review-directed" || selector === "#graph-review-start"
+        ? "change" : "input",
+      updateGraphPreview
+    );
+  }
+
+  function renderGraphCandidate(candidate) {
+    document.querySelector("#graph-review-vertices").value =
+      candidate.vertices.join(", ");
+    document.querySelector("#graph-review-edges").value = candidate.edges
+      .map(edge => `${edge.from},${edge.to}`)
+      .join("\n");
+    document.querySelector("#graph-review-directed").checked = candidate.directed;
+    const startSelect = document.querySelector("#graph-review-start");
+    startSelect.replaceChildren();
+    for (const vertex of candidate.vertices) {
+      const option = document.createElement("option");
+      option.value = vertex;
+      option.textContent = vertex;
+      startSelect.append(option);
+    }
+    if (candidate.vertices.length) startSelect.value = candidate.vertices[0];
+  }
+
+  function readGraphCandidate() {
+    const vertexTokens = splitLabels(
+      document.querySelector("#graph-review-vertices").value
+    );
+    if (!vertexTokens.length) {
+      throw new Error("请填写图的顶点标签。");
+    }
+    const vertices = vertexTokens.map(token => normalizeLabel(token, "顶点标签"));
+    if (vertices.length > 128) {
+      throw new Error("顶点最多 128 个。");
+    }
+    if (new Set(vertices).size !== vertices.length) {
+      throw new Error("顶点标签不能重复。");
+    }
+
+    const vertexSet = new Set(vertices);
+    const edgeLines = document.querySelector("#graph-review-edges").value
+      .split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    const directed = document.querySelector("#graph-review-directed").checked;
+    const seen = new Set();
+    const edges = edgeLines.map((line, index) => {
+      const parts = splitLabels(line);
+      if (parts.length !== 2) {
+        throw new Error(`第 ${index + 1} 条边请按“起点,终点”填写。`);
+      }
+      const from = normalizeLabel(parts[0], `第 ${index + 1} 条边的起点`);
+      const to = normalizeLabel(parts[1], `第 ${index + 1} 条边的终点`);
+      if (!vertexSet.has(from) || !vertexSet.has(to)) {
+        throw new Error(`第 ${index + 1} 条边引用了未列出的顶点。`);
+      }
+      const key = directed
+        ? `${from},${to}`
+        : [from, to].sort((a, b) => a.localeCompare(b)).join(",");
+      if (seen.has(key)) throw new Error("图中存在重复边。");
+      seen.add(key);
+      return { from, to };
+    });
+    if (edges.length > 128 * 128) throw new Error("边数量超过当前版本的容量。");
+    const start = document.querySelector("#graph-review-start").value;
+    if (!vertexSet.has(start)) throw new Error("遍历起点必须是图中的顶点。");
+    return { vertices, edges, directed, start };
+  }
+
+  function updateGraphPreview() {
+    resetDisplay();
+    try {
+      const candidate = readGraphCandidate();
+      drawGraph(candidate);
+      setStatus("候选结构已同步到结构图；确认后才会计算遍历。", "info");
+    } catch (error) {
+      canvas.replaceChildren();
+      setStatus(`候选结构暂不合法：${error.message}`, "error");
+    }
+  }
+
+  createButton.addEventListener("click", async () => {
+    resetDisplay();
+    const isTree = mode.value === "tree";
+    const payload = isTree
+      ? { values: document.querySelector("#tree-values").value }
+      : {
+          vertices: document.querySelector("#vertices").value,
+          edges: document.querySelector("#edges").value,
+          start: document.querySelector("#start").value,
+          directed: document.querySelector("#directed").checked
+        };
+    createButton.disabled = true;
+    setStatus("正在创建结构并计算遍历……", "info");
+    try {
+      const result = await postJson(isTree ? "/api/tree" : "/api/graph", payload);
+      if (result.kind === "tree") drawTree(result);
+      else drawGraph(result);
+      showOrders(result);
+      resetImageArea();
+      setStatus(successMessage, "ok");
+    } catch (error) {
+      setStatus(error.message, "error");
+    } finally {
+      createButton.disabled = false;
+    }
+  });
+
+  async function postJson(url, payload) {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "请求失败。");
+    return result;
+  }
+
+  function renderRecognizedNodes(nodes) {
+    recognizedEditors.replaceChildren();
+    for (const node of nodes) {
+      const row = document.createElement("div");
+      row.className = "recognized-node";
+      for (const [field, label, value] of [
+        ["label", "结点标签", node.label ?? node.value],
+        ["left", "左孩子编号（空=无）", node.left ?? ""],
+        ["right", "右孩子编号（空=无）", node.right ?? ""]
+      ]) {
+        const wrapper = document.createElement("label");
+        wrapper.textContent = `${node.id} · ${label}`;
+        const input = document.createElement("input");
+        input.type = field === "label" ? "text" : "number";
+        if (field === "label") {
+          input.maxLength = 11;
+          input.placeholder = "整数或字母";
+        } else {
+          input.step = "1";
+        }
+        input.dataset.nodeId = node.id;
+        input.dataset.field = field;
+        input.value = value;
+        wrapper.append(input);
+        row.append(wrapper);
+      }
+      recognizedEditors.append(row);
+    }
+  }
+
+  function readRecognizedNodes() {
+    const nodes = [];
+    for (let id = 0; id < recognizedEditors.children.length; id++) {
+      const node = { id };
+      for (const field of ["label", "left", "right"]) {
+        const input = recognizedEditors.querySelector(
+          `input[data-node-id="${id}"][data-field="${field}"]`
+        );
+        if (field !== "label" && input.value.trim() === "") {
+          node[field] = null;
+          continue;
+        }
+        if (field === "label") {
+          node.label = normalizeLabel(input.value, `结点 ${id} 的标签`);
+          continue;
+        }
+        const rawValue = input.value.trim();
+        const value = Number(rawValue);
+        if (!Number.isInteger(value)) {
+          throw new Error(`结点 ${id} 的${field}孩子编号必须是整数或留空。`);
+        }
+        node[field] = value;
+      }
+      nodes.push(node);
+    }
+    return nodes;
+  }
+
+  function validateTreePreview(nodes) {
+    const parentCount = new Array(nodes.length).fill(0);
+    for (const node of nodes) {
+      for (const child of [node.left, node.right]) {
+        if (child === null) continue;
+        if (!Number.isInteger(child) || child < 0 || child >= nodes.length) {
+          throw new Error(`结点 ${node.id} 的孩子编号无效。`);
+        }
+        parentCount[child]++;
+        if (parentCount[child] > 1) {
+          throw new Error("结点不能有多个父结点。");
+        }
+      }
+    }
+    if (parentCount[0] !== 0 ||
+        parentCount.slice(1).some(count => count !== 1)) {
+      throw new Error("结构必须以结点 0 为根并包含全部结点。");
+    }
+
+    const visited = new Set([0]);
+    const pending = [0];
+    while (pending.length) {
+      const current = pending.pop();
+      for (const child of [nodes[current].left, nodes[current].right]) {
+        if (child === null) continue;
+        if (visited.has(child)) throw new Error("结构中存在环或重复连接。");
+        visited.add(child);
+        pending.push(child);
+      }
+    }
+    if (visited.size !== nodes.length) {
+      throw new Error("存在从根结点不可达的结点。");
+    }
+
+    return nodes.map(node => ({
+      ...node,
+      left: node.left === null ? -1 : node.left,
+      right: node.right === null ? -1 : node.right
+    }));
+  }
+
+  function svgElement(name, attributes) {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+    return element;
+  }
+
+  function resetDisplay() {
+    canvas.replaceChildren();
+    sequencePanel.hidden = mode.value !== "tree";
+    document.querySelector("#sequence-data").textContent = "";
+    document.querySelector("#dfs").textContent = "尚未创建。";
+    document.querySelector("#bfs").textContent = "尚未创建。";
+  }
+
+  function clearCanvas(width, height, directed) {
+    canvas.replaceChildren();
+    canvas.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    canvas.setAttribute("width", width);
+    canvas.setAttribute("height", height);
+    if (directed) {
+      const defs = svgElement("defs", {});
+      const marker = svgElement("marker", {
+        id: "arrow", markerWidth: 10, markerHeight: 8, refX: 9, refY: 4,
+        orient: "auto", markerUnits: "strokeWidth"
+      });
+      marker.append(svgElement("path", { d: "M0,0 L10,4 L0,8 z", fill: "#66758e" }));
+      defs.append(marker);
+      canvas.append(defs);
+    }
+  }
+
+  function addNode(x, y, label) {
+    canvas.append(svgElement("circle", { cx: x, cy: y, r: 23, class: "node" }));
+    const text = svgElement("text", { x, y, class: "node-label" });
+    text.textContent = label;
+    canvas.append(text);
+  }
+
+  function drawTree(result) {
+    sequencePanel.hidden = !Array.isArray(result.sequence);
+    document.querySelector("#sequence-data").textContent = result.sequence
+      ? result.sequence
+      .sort((a, b) => a.index - b.index)
+      .map(item => `${item.index}: ${item.label ?? item.value}`)
+      .join("　 ")
+      : "";
+    const positions = new Map();
+    let order = 0;
+    let maxDepth = 0;
+    function place(index, depth) {
+      if (index < 0) return;
+      const node = result.nodes[index];
+      maxDepth = Math.max(maxDepth, depth);
+      place(node.left, depth + 1);
+      positions.set(index, { x: 70 + order++ * 90, y: 55 + depth * 100 });
+      place(node.right, depth + 1);
+    }
+    place(0, 0);
+    const width = Math.max(900, order * 90 + 70);
+    const height = Math.max(180, (maxDepth + 1) * 100 + 50);
+    clearCanvas(width, height, false);
+    for (const node of result.nodes) {
+      const parent = positions.get(node.id);
+      for (const childId of [node.left, node.right]) {
+        if (childId >= 0) {
+          const child = positions.get(childId);
+          canvas.append(svgElement("line", {
+            x1: parent.x, y1: parent.y, x2: child.x, y2: child.y, class: "edge"
+          }));
+        }
+      }
+    }
+    for (const node of result.nodes) {
+      const point = positions.get(node.id);
+      addNode(point.x, point.y, node.label ?? node.value);
+    }
+  }
+
+  function drawGraph(result) {
+    sequencePanel.hidden = true;
+    const width = 900;
+    const height = 440;
+    const centerX = width / 2;
+    const centerY = height / 2;
+    const radius = Math.max(0, Math.min(width, height) * 0.36);
+    const points = new Map();
+    result.vertices.forEach((vertex, index) => {
+      const angle = -Math.PI / 2 + (2 * Math.PI * index / result.vertices.length);
+      points.set(vertex, {
+        x: centerX + radius * Math.cos(angle),
+        y: centerY + radius * Math.sin(angle)
+      });
+    });
+    clearCanvas(width, height, result.directed);
+    for (const edge of result.edges) {
+      const from = points.get(edge.from);
+      const to = points.get(edge.to);
+      const attributes = {
+        x1: from.x, y1: from.y, x2: to.x, y2: to.y, class: "edge"
+      };
+      if (result.directed) attributes["marker-end"] = "url(#arrow)";
+      canvas.append(svgElement("line", attributes));
+    }
+    for (const vertex of result.vertices) {
+      const point = points.get(vertex);
+      addNode(point.x, point.y, vertex);
+    }
+  }
+
+  function showOrders(result) {
+    for (const name of ["dfs", "bfs"]) {
+      const order = result[name].map(item => result.kind === "tree"
+        ? (result.nodes[item].label ?? result.nodes[item].value)
+        : item);
+      document.querySelector(`#${name}`).textContent = order
+        .map((value, step) => `${step + 1}. ${value}`)
+        .join("  →  ");
+    }
+  }
+</script>
+</body>
+</html>
