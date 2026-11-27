@@ -716,14 +716,24 @@ class RequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def request_path(self):
+        """Return the route path, tolerating a hosting prefix like /studios/u/n."""
+        path = self.path.split("?", 1)[0]
+        marker = path.find("/api/")
+        if marker > 0:
+            return path[marker:]
+        return path
+
     def do_GET(self):
-        if self.path not in ("/", "/index.html"):
+        path = self.request_path()
+        if path == "/favicon.ico":
             self.send_error(404)
             return
         page = PAGE.read_bytes()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(page)))
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(page)
 
@@ -736,7 +746,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             "/api/tree/structure": call_tree_from_structure,
             "/api/graph/structure": call_graph_from_structure,
         }
-        operation = routes.get(self.path)
+        operation = routes.get(self.request_path())
         if operation is None:
             self.send_error(404)
             return
